@@ -1,0 +1,23 @@
+/**
+ * Smoke test: launches the browser session, opens amazon.es,
+ * runs a search and prints the results. Run with: npm test
+ */
+import { BrowserSession } from '../src/session.js';
+
+const session = new BrowserSession({ headless: process.env.SMOKE_HEADLESS === 'true' });
+
+try {
+  const page = await session.goto('https://www.amazon.es');
+  console.log('title:', await page.title());
+  console.log('url  :', page.url());
+
+  const results = await session.search('portátil', { max: 5 });
+  console.log('\nsearch results:');
+  console.log(JSON.stringify(results, null, 2));
+
+  if (!results.length) {
+    console.log('\nWARNING: no results returned (page may be blocked or selectors changed)');
+  }
+} finally {
+  await session.close();
+}

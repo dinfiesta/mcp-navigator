@@ -1,0 +1,22 @@
+{
+  "name": "mcp-navegator",
+  "version": "0.1.0",
+  "description": "MCP server that drives a real Chromium/Chrome session to browse sites like amazon.es",
+  "type": "module",
+  "bin": {
+    "mcp-navegator": "index.js"
+  },
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "test": "node test/smoke.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.0",
+    "playwright": "^1.52.0",
+    "zod": "^3.24.0"
+  }
+}
