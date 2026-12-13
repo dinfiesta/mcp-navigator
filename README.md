@@ -1,4 +1,4 @@
-# mcp-navegator
+# mcp-navigator
 
 > ## ⚠️ Disclaimer
 >
@@ -34,12 +34,12 @@ npm install
 
 ## Client registration
 
-Replace `/absolute/path/to/mcp-navegator` with the real path.
+Replace `/absolute/path/to/mcp-navigator` with the real path.
 
 **Claude Code**
 
 ```bash
-claude mcp add navegator -- node /absolute/path/to/mcp-navegator/index.js
+claude mcp add navegator -- node /absolute/path/to/mcp-navigator/index.js
 ```
 
 **Claude Desktop** (`~/Library/Application Support/Claude/claude_desktop_config.json` on macOS):
@@ -49,7 +49,7 @@ claude mcp add navegator -- node /absolute/path/to/mcp-navegator/index.js
   "mcpServers": {
     "navegator": {
       "command": "node",
-      "args": ["/absolute/path/to/mcp-navegator/index.js"],
+      "args": ["/absolute/path/to/mcp-navigator/index.js"],
       "env": { "NAVEGATOR_HOME": "https://PLACEHOLDER-SITE.example" }
     }
   }
@@ -64,7 +64,7 @@ Other MCP clients (Cursor, Windsurf, …) use the same `mcpServers` shape.
 | --------------------------- | -------------------------- | ---------------------------------------------------------------------------------- |
 | `NAVEGATOR_HOME`            | _(none, required)_         | Site to browse and search, e.g. `https://PLACEHOLDER-SITE.example`                 |
 | `NAVEGATOR_HEADLESS`        | `false`                    | Run the browser without a visible window                                           |
-| `NAVEGATOR_PROFILE`         | `~/.mcp-navegator/profile` | Persistent profile dir. Use a different one per running instance (Chrome locks it) |
+| `NAVEGATOR_PROFILE`         | `~/.mcp-navigator/profile` | Persistent profile dir. Use a different one per running instance (Chrome locks it) |
 | `NAVEGATOR_CHROME`          | auto-detected              | Path to a Chrome/Chromium executable                                               |
 | `NAVEGATOR_ALLOWED_DOMAINS` | _(any http/https)_         | Comma-separated allowlist, e.g. `example.com,example.org` (subdomains included)    |
 

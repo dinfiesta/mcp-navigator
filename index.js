@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * mcp-navegator — MCP server that drives a real Chromium/Chrome session
+ * mcp-navigator — MCP server that drives a real Chromium/Chrome session
  * (via playwright) with a persistent profile.
  *
  * TEST / LEARNING PROJECT: provided "as is", without warranty or
@@ -14,7 +14,7 @@ import { BrowserSession } from './src/session.js';
 const session = new BrowserSession();
 
 const server = new McpServer({
-  name: 'mcp-navegator',
+  name: 'mcp-navigator',
   version: '0.2.0',
 });
 

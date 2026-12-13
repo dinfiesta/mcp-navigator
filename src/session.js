@@ -57,7 +57,7 @@ export class BrowserSession {
       options.profileDir ??
       (env.NAVEGATOR_PROFILE
         ? path.resolve(env.NAVEGATOR_PROFILE)
-        : path.join(os.homedir(), '.mcp-navegator', 'profile'));
+        : path.join(os.homedir(), '.mcp-navigator', 'profile'));
     this.homeUrl = options.homeUrl ?? env.NAVEGATOR_HOME ?? this.site.defaultHome;
     this.allowedDomains = options.allowedDomains ?? parseAllowedDomains(env.NAVEGATOR_ALLOWED_DOMAINS);
     this.env = env;
