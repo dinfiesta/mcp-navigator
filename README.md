@@ -26,7 +26,7 @@ client can browse a site (amazon.es by default) the way a person would: search, 
 ## Install
 
 ```bash
-git clone https://github.com/dinfiesta/mcp-navegator.git && cd mcp-navegator
+git clone https://github.com/dinfiesta/mcp-navigator.git && cd mcp-navigator
 npm install
 ```
 
