@@ -143,7 +143,7 @@ function extractProduct() {
     lowest_price_30d_badge: lowest30d.test(clean(pricing?.innerText)),
     rating: text('#acrPopover .a-icon-alt'),
     reviews: text('#acrCustomerReviewText'),
-    availability: text('#availability'),
+    availability: clean(document.querySelector('#availability')?.innerText).replace(/\s*\{.*\}\s*$/, ''),
     bullets: [...document.querySelectorAll('#feature-bullets li')]
       .map((li) => clean(li.textContent))
       .filter(Boolean),
