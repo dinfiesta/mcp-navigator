@@ -1,6 +1,6 @@
 {
   "name": "mcp-navegator",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "MCP server that drives a real Chromium/Chrome session to browse sites like amazon.es",
   "type": "module",
   "bin": {
@@ -9,7 +9,10 @@
   "main": "index.js",
   "scripts": {
     "start": "node index.js",
-    "test": "node test/smoke.js"
+    "test": "node --test test/*.test.js",
+    "test:live": "node scripts/smoke.js",
+    "lint": "eslint .",
+    "format": "prettier --write ."
   },
   "engines": {
     "node": ">=18"
@@ -18,5 +21,12 @@
     "@modelcontextprotocol/sdk": "^1.12.0",
     "playwright": "^1.52.0",
     "zod": "^3.24.0"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2"
   }
 }

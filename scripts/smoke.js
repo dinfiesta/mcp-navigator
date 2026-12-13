@@ -1,6 +1,6 @@
 /**
  * Smoke test: launches the browser session, opens amazon.es,
- * runs a search and prints the results. Run with: npm test
+ * runs a search and prints the results. Run with: npm run test:live (hits the real site; for learning only)
  */
 import { BrowserSession } from '../src/session.js';
 
