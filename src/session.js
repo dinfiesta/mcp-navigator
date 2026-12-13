@@ -4,6 +4,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { amazon, PLACEHOLDER_HOME } from './sites/amazon.js';
 import { assertAllowedUrl, parseAllowedDomains } from './policy.js';
+import { parseEuro, parseRating, discountPct } from './util.js';
 
 /**
  * Drives a single persistent Chrome/Chromium session.
@@ -247,9 +248,13 @@ export class BrowserSession {
 
   /* ------------------------------ extraction ------------------------------ */
 
-  /** Search the configured site and return structured results. */
-  async search(query, { max = 10 } = {}) {
-    const page = await this.goto(this.site.searchUrl(this.requireHome(), query), { wait: 0 });
+  /**
+   * Search the configured site. Sorting and price range are applied by the
+   * site (URL params); min rating is applied here on the extracted results.
+   */
+  async search(query, { max = 10, sort, minPrice, maxPrice, minRating } = {}) {
+    const url = this.site.searchUrl(this.requireHome(), query, { sort, minPrice, maxPrice });
+    const page = await this.goto(url, { wait: 0 });
 
     const found = await page
       .waitForSelector(this.site.resultSelector, { timeout: 15_000 })
@@ -261,7 +266,12 @@ export class BrowserSession {
       if (blocked)
         throw new Error(`Search blocked: ${blocked}. Solve it manually in the browser window and retry.`);
     }
-    return this.extractResults(page, max);
+
+    // Over-fetch when filtering client-side so `max` still means "max matches".
+    const results = await this.extractResults(page, minRating != null ? 100 : max);
+    const kept =
+      minRating != null ? results.filter((r) => (parseRating(r.rating) ?? 0) >= minRating) : results;
+    return kept.slice(0, max);
   }
 
   /** Extract structured results from the current page. */
@@ -269,12 +279,147 @@ export class BrowserSession {
     return page.$$eval(this.site.resultSelector, this.site.extractResults, max);
   }
 
-  /** Details of a product page (ASIN or full URL). */
+  /** Details of a product page (ASIN or full URL), with numeric price/rating fields added. */
   async product(asinOrUrl) {
     const page = await this.goto(this.site.productUrl(this.requireHome(), asinOrUrl));
     const blocked = await this.detectBlock(page);
     if (blocked) throw new Error(`Product page blocked: ${blocked}.`);
-    return page.evaluate(this.site.extractProduct);
+    const info = await page.evaluate(this.site.extractProduct);
+    const price = parseEuro(info.price);
+    const list = parseEuro(info.list_price);
+    return {
+      asin:
+        page
+          .url()
+          .match(/\/dp\/([A-Z0-9]{10})/i)?.[1]
+          ?.toUpperCase() ?? '',
+      ...info,
+      price_value: price,
+      list_price_value: list,
+      discount_pct: discountPct(price, list),
+      rating_value: parseRating(info.rating),
+    };
+  }
+
+  /**
+   * Compare several products side by side. Failures are reported per item
+   * instead of aborting the whole comparison.
+   */
+  async compare(items) {
+    const products = [];
+    for (const item of items) {
+      try {
+        products.push(await this.product(item));
+      } catch (err) {
+        products.push({ asin: item, error: err instanceof Error ? err.message : String(err) });
+      }
+    }
+    const ok = products.filter((p) => !p.error);
+    const best = (key, pick) =>
+      ok.filter((p) => p[key] != null).sort((a, b) => pick(a[key], b[key]))[0]?.asin ?? null;
+    return {
+      products,
+      highlights: {
+        cheapest: best('price_value', (a, b) => a - b),
+        best_rated: best('rating_value', (a, b) => b - a),
+        biggest_discount: best('discount_pct', (a, b) => b - a),
+      },
+    };
+  }
+
+  /**
+   * What the product page itself shows about price: current, list price,
+   * savings and the "lowest price in 30 days" badge. No external price
+   * history is queried.
+   */
+  async priceHistory(asinOrUrl) {
+    const p = await this.product(asinOrUrl);
+    return {
+      asin: p.asin,
+      title: p.title,
+      price: p.price,
+      list_price: p.list_price,
+      savings: p.savings,
+      discount_pct: p.discount_pct,
+      lowest_price_30d_badge: p.lowest_price_30d_badge,
+      note: 'Only what the product page shows. A true price history needs an external tracker, which is not queried.',
+    };
+  }
+
+  /**
+   * Reviews that the product page shows without signing in (the dedicated
+   * reviews page asks for a login, which this server never automates).
+   */
+  async reviews(asinOrUrl, { max = 10, sort = 'critical' } = {}) {
+    const page = await this.goto(this.site.productUrl(this.requireHome(), asinOrUrl));
+    const blocked = await this.detectBlock(page);
+    if (blocked) throw new Error(`Product page blocked: ${blocked}.`);
+
+    await page.evaluate(() =>
+      document.querySelector('#reviewsMedley, #cm-cr-dp-review-list')?.scrollIntoView(),
+    );
+    await page.waitForTimeout(1200);
+
+    const summary = await page.evaluate(this.site.extractProduct);
+    const all = (await page.evaluate(this.site.extractReviews)).map((r) => ({
+      ...r,
+      rating_value: parseRating(r.rating),
+    }));
+
+    const byRating = (a, b) => (a.rating_value ?? 9) - (b.rating_value ?? 9);
+    const sorted =
+      sort === 'critical'
+        ? [...all].sort(byRating)
+        : sort === 'top'
+          ? [...all].sort((a, b) => byRating(b, a))
+          : all;
+
+    return {
+      product: { title: summary.title, rating: summary.rating, reviews: summary.reviews },
+      available_without_login: all.length,
+      sort,
+      reviews: sorted.slice(0, max),
+      note: 'Only the reviews visible on the product page; the full list requires signing in.',
+    };
+  }
+
+  /** Items from the deals page, scrolling to load more cards. */
+  async deals({ max = 20, minDiscount } = {}) {
+    const page = await this.goto(this.site.dealsUrl(this.requireHome()), { wait: 1500 });
+    const found = await page
+      .waitForSelector(this.site.dealSelector, { timeout: 20_000 })
+      .then(() => true)
+      .catch(() => false);
+    if (!found) {
+      const blocked = await this.detectBlock(page);
+      throw new Error(
+        blocked ? `Deals page blocked: ${blocked}.` : 'No deal cards found (markup may have changed).',
+      );
+    }
+
+    const seen = new Map();
+    for (let i = 0; i < 8 && seen.size < max * 2; i++) {
+      const batch = await page.$$eval(this.site.dealSelector, this.site.extractDeals, 200);
+      for (const d of batch) if (d.asin && !seen.has(d.asin)) seen.set(d.asin, d);
+      await page.mouse.wheel(0, 1400);
+      await page.waitForTimeout(600);
+    }
+
+    const deals = [...seen.values()].map((d) => {
+      const strip = (t) => t.replace(/^[^\d]*:\s*/, '');
+      const price = parseEuro(d.price);
+      const list = parseEuro(d.list_price);
+      return {
+        ...d,
+        price: strip(d.price),
+        list_price: strip(d.list_price),
+        price_value: price,
+        list_price_value: list,
+        discount_pct: discountPct(price, list),
+      };
+    });
+    const kept = minDiscount != null ? deals.filter((d) => (d.discount_pct ?? 0) >= minDiscount) : deals;
+    return kept.sort((a, b) => (b.discount_pct ?? 0) - (a.discount_pct ?? 0)).slice(0, max);
   }
 
   /** Visible text of the page (or of a selector). */

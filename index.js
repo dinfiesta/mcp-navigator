@@ -15,7 +15,7 @@ const session = new BrowserSession();
 
 const server = new McpServer({
   name: 'mcp-navigator',
-  version: '0.2.0',
+  version: '0.3.0',
 });
 
 /* ------------------------------- helpers -------------------------------- */
@@ -86,13 +86,30 @@ tool(
   {
     title: 'Search on the site',
     description:
-      'Search the site configured in NAVEGATOR_HOME. Returns asin, title, price, rating, reviews, link, sponsored.',
+      'Search the site configured in NAVEGATOR_HOME. Returns asin, title, price, rating, reviews, link, sponsored. ' +
+      'Supports sorting, a price range and a minimum rating.',
     inputSchema: {
       query: z.string().min(1).describe('Search term.'),
       max: z.number().int().min(1).max(50).optional().describe('Max results to return (default 10).'),
+      sort: z
+        .enum(session.site.sortOptions)
+        .optional()
+        .describe('Sort order: relevance (default), price_asc, price_desc, rating, newest.'),
+      min_price: z.number().min(0).optional().describe('Minimum price, in the site currency.'),
+      max_price: z.number().min(0).optional().describe('Maximum price, in the site currency.'),
+      min_rating: z.number().min(0).max(5).optional().describe('Only results rated at least this (0-5).'),
     },
   },
-  async ({ query, max }) => ok(await session.search(query, { max: max ?? 10 })),
+  async ({ query, max, sort, min_price, max_price, min_rating }) =>
+    ok(
+      await session.search(query, {
+        max: max ?? 10,
+        sort,
+        minPrice: min_price,
+        maxPrice: max_price,
+        minRating: min_rating,
+      }),
+    ),
 );
 
 tool(
@@ -106,6 +123,74 @@ tool(
     },
   },
   async ({ asin_or_url }) => ok(await session.product(asin_or_url)),
+);
+
+tool(
+  'compare',
+  {
+    title: 'Compare products',
+    description:
+      'Open 2-6 product pages (ASINs or URLs) one after another and compare price, list price, discount, rating ' +
+      'and availability. Also returns which one is cheapest, best rated and has the biggest discount.',
+    inputSchema: {
+      items: z.array(z.string()).min(2).max(6).describe('ASINs or full product URLs.'),
+    },
+  },
+  async ({ items }) => ok(await session.compare(items)),
+);
+
+tool(
+  'reviews',
+  {
+    title: 'Product reviews',
+    description:
+      'Reviews visible on a product page without signing in (the full reviews page needs a login, which is never ' +
+      'automated). Most critical first by default.',
+    inputSchema: {
+      asin_or_url: z.string().describe('10-character ASIN or a full product URL.'),
+      max: z.number().int().min(1).max(30).optional().describe('Max reviews to return (default 10).'),
+      sort: z
+        .enum(['critical', 'top', 'page'])
+        .optional()
+        .describe('critical = lowest rated first (default), top = highest first, page = as shown.'),
+    },
+  },
+  async ({ asin_or_url, max, sort }) => ok(await session.reviews(asin_or_url, { max: max ?? 10, sort })),
+);
+
+tool(
+  'price_history',
+  {
+    title: 'Price info',
+    description:
+      'What the product page shows about price: current price, list price, savings and the "lowest price in 30 ' +
+      'days" badge. It does not query any external price tracker.',
+    inputSchema: {
+      asin_or_url: z.string().describe('10-character ASIN or a full product URL.'),
+    },
+  },
+  async ({ asin_or_url }) => ok(await session.priceHistory(asin_or_url)),
+);
+
+tool(
+  'deals',
+  {
+    title: 'Deals',
+    description:
+      'Structured items from the site deals page: asin, title, price, list price, discount %, rating, badges. ' +
+      'Sorted by discount.',
+    inputSchema: {
+      max: z.number().int().min(1).max(60).optional().describe('Max deals to return (default 20).'),
+      min_discount: z
+        .number()
+        .int()
+        .min(0)
+        .max(100)
+        .optional()
+        .describe('Only deals with at least this % off.'),
+    },
+  },
+  async ({ max, min_discount }) => ok(await session.deals({ max: max ?? 20, minDiscount: min_discount })),
 );
 
 tool(

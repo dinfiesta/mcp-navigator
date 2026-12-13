@@ -1,6 +1,6 @@
 {
   "name": "mcp-navigator",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "MCP server that drives a real Chromium/Chrome session to browse a configured site (for testing and learning)",
   "type": "module",
   "bin": {

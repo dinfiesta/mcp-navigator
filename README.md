@@ -72,22 +72,26 @@ Only `http`/`https` URLs are ever opened; `file:`, `chrome:`, `javascript:` and 
 
 ## Tools
 
-| Tool                           | Description                                                                                      |
-| ------------------------------ | ------------------------------------------------------------------------------------------------ |
-| `navigate`                     | Go to a URL; returns title, URL and a short text preview (warns on captcha/bot pages)            |
-| `search`                       | Search the site; returns `asin`, title, price, rating, reviews, canonical link, image, sponsored |
-| `product`                      | Product page by ASIN or URL: title, brand, price, rating, availability, bullets                  |
-| `extract_search_results`       | Same structured results from the results page currently open                                     |
-| `get_text`                     | Visible text of the page or a CSS selector                                                       |
-| `snapshot`                     | Compact accessibility-tree snapshot (smaller than HTML)                                          |
-| `get_html`                     | Outer HTML of the page or a selector (truncated)                                                 |
-| `click` / `type` / `press_key` | Interact by CSS selector or keyboard                                                             |
-| `scroll` / `back`              | Scroll by pixels or to top/bottom; history back                                                  |
-| `screenshot`                   | Screenshot of the viewport, full page or a selector                                              |
-| `tabs`                         | List, open, switch or close tabs                                                                 |
-| `wait`                         | Wait up to 30 s (does not launch the browser)                                                    |
-| `status`                       | Open tabs with URL and title                                                                     |
-| `close`                        | Close the browser session                                                                        |
+| Tool                           | Description                                                                                                                                                                                                  |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `navigate`                     | Go to a URL; returns title, URL and a short text preview (warns on captcha/bot pages)                                                                                                                        |
+| `search`                       | Search the site; returns `asin`, title, price, rating, reviews, canonical link, image, sponsored. Options: `sort` (relevance, price_asc, price_desc, rating, newest), `min_price`, `max_price`, `min_rating` |
+| `deals`                        | Items from the deals page with price, list price, discount %, rating and badges, sorted by discount (`min_discount` filter)                                                                                  |
+| `compare`                      | 2-6 products (ASINs/URLs) side by side, plus cheapest / best rated / biggest discount                                                                                                                        |
+| `reviews`                      | Reviews visible on a product page, most critical first. The full reviews page needs a login, which is never automated                                                                                        |
+| `price_history`                | What the product page shows about price: current, list price, savings, "lowest price in 30 days" badge. No external price tracker is queried                                                                 |
+| `product`                      | Product page by ASIN or URL: title, brand, price, rating, availability, bullets                                                                                                                              |
+| `extract_search_results`       | Same structured results from the results page currently open                                                                                                                                                 |
+| `get_text`                     | Visible text of the page or a CSS selector                                                                                                                                                                   |
+| `snapshot`                     | Compact accessibility-tree snapshot (smaller than HTML)                                                                                                                                                      |
+| `get_html`                     | Outer HTML of the page or a selector (truncated)                                                                                                                                                             |
+| `click` / `type` / `press_key` | Interact by CSS selector or keyboard                                                                                                                                                                         |
+| `scroll` / `back`              | Scroll by pixels or to top/bottom; history back                                                                                                                                                              |
+| `screenshot`                   | Screenshot of the viewport, full page or a selector                                                                                                                                                          |
+| `tabs`                         | List, open, switch or close tabs                                                                                                                                                                             |
+| `wait`                         | Wait up to 30 s (does not launch the browser)                                                                                                                                                                |
+| `status`                       | Open tabs with URL and title                                                                                                                                                                                 |
+| `close`                        | Close the browser session                                                                                                                                                                                    |
 
 Failures are returned as proper MCP errors (`isError`). If Amazon shows a captcha, the tool says so; solve it
 manually in the visible browser window and retry. If the window is closed, the next call relaunches the browser.

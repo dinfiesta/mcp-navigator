@@ -58,6 +58,59 @@ test('extractor on a saved search page', { skip: !browser && 'no browser availab
   await page.close();
 });
 
+const loadFixture = async (name, url) => {
+  const html = fs.readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8');
+  const page = await browser.newPage();
+  await page.route('**/*', (route) => route.fulfill({ contentType: 'text/html; charset=utf-8', body: html }));
+  await page.goto(url);
+  return page;
+};
+
+test('deal cards', { skip: !browser && 'no browser available' }, async () => {
+  const page = await loadFixture('deals.html', 'https://shop.example/deals');
+  const deals = await page.$$eval(amazon.dealSelector, amazon.extractDeals, 10);
+  assert.equal(deals.length, 2);
+  assert.equal(deals[0].asin, 'B0C2S2J7JP');
+  assert.equal(deals[0].title, 'Acme Spot smart clock');
+  assert.match(deals[0].price, /44,99/);
+  assert.match(deals[0].list_price, /119,99/);
+  assert.equal(deals[0].rating, '4,6 de 5 estrellas');
+  assert.equal(deals[0].reviews, '24,1 mil');
+  assert.equal(deals[0].link, 'https://shop.example/Acme-Spot/dp/B0C2S2J7JP');
+  assert.ok(deals[1].badges.some((b) => b.includes('30d')));
+  await page.close();
+});
+
+test('product page and reviews', { skip: !browser && 'no browser available' }, async () => {
+  const page = await loadFixture('product.html', 'https://shop.example/dp/B0GSH6FCBN');
+  const product = await page.evaluate(amazon.extractProduct);
+  assert.equal(product.title, 'Acme Stick 4K');
+  assert.equal(product.price, '29,99€');
+  assert.equal(product.list_price, '74,99€');
+  assert.equal(product.savings, '-60 %');
+  assert.equal(product.lowest_price_30d_badge, true);
+  assert.deepEqual(product.bullets, ['Streaming 4K', 'Mando con Alexa']);
+
+  const reviews = await page.evaluate(amazon.extractReviews);
+  assert.equal(reviews.length, 2, 'carousel duplicates are ignored');
+  const critical = reviews.find((r) => r.rating.startsWith('1'));
+  assert.equal(critical.title, 'Falla con apps');
+  assert.equal(critical.helpful, 'A 25 personas les ha parecido útil');
+  assert.equal(reviews.find((r) => r.rating.startsWith('5')).verified, true);
+  await page.close();
+});
+
+test('search url supports sort and price range', () => {
+  const url = new URL(
+    amazon.searchUrl('https://shop.example', 'pilas', { sort: 'price_asc', minPrice: 10, maxPrice: 40 }),
+  );
+  assert.equal(url.searchParams.get('k'), 'pilas');
+  assert.equal(url.searchParams.get('s'), 'price-asc-rank');
+  assert.equal(url.searchParams.get('low-price'), '10');
+  assert.equal(url.searchParams.get('high-price'), '40');
+  assert.equal(new URL(amazon.searchUrl('https://shop.example', 'x')).searchParams.has('s'), false);
+});
+
 test('amazon adapter builds urls', () => {
   assert.equal(
     amazon.searchUrl('https://shop.example', 'pilas recargables'),
