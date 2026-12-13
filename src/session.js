@@ -2,7 +2,7 @@ import { chromium } from 'playwright';
 import os from 'node:os';
 import path from 'node:path';
 import fs from 'node:fs';
-import { amazon } from './sites/amazon.js';
+import { amazon, PLACEHOLDER_HOME } from './sites/amazon.js';
 import { assertAllowedUrl, parseAllowedDomains } from './policy.js';
 
 /**
@@ -61,6 +61,16 @@ export class BrowserSession {
     this.homeUrl = options.homeUrl ?? env.NAVEGATOR_HOME ?? this.site.defaultHome;
     this.allowedDomains = options.allowedDomains ?? parseAllowedDomains(env.NAVEGATOR_ALLOWED_DOMAINS);
     this.env = env;
+  }
+
+  /** The configured site; fails with a clear message while it is still the placeholder. */
+  requireHome() {
+    if (new URL(this.homeUrl).href === new URL(PLACEHOLDER_HOME).href) {
+      throw new Error(
+        'No site configured: set NAVEGATOR_HOME to the site you want to test (e.g. https://your-site.example).',
+      );
+    }
+    return this.homeUrl;
   }
 
   /* ------------------------------ lifecycle ------------------------------ */
@@ -239,7 +249,7 @@ export class BrowserSession {
 
   /** Search the configured site and return structured results. */
   async search(query, { max = 10 } = {}) {
-    const page = await this.goto(this.site.searchUrl(this.homeUrl, query), { wait: 0 });
+    const page = await this.goto(this.site.searchUrl(this.requireHome(), query), { wait: 0 });
 
     const found = await page
       .waitForSelector(this.site.resultSelector, { timeout: 15_000 })
@@ -261,7 +271,7 @@ export class BrowserSession {
 
   /** Details of a product page (ASIN or full URL). */
   async product(asinOrUrl) {
-    const page = await this.goto(this.site.productUrl(this.homeUrl, asinOrUrl));
+    const page = await this.goto(this.site.productUrl(this.requireHome(), asinOrUrl));
     const blocked = await this.detectBlock(page);
     if (blocked) throw new Error(`Product page blocked: ${blocked}.`);
     return page.evaluate(this.site.extractProduct);

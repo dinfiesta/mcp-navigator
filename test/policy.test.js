@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { assertAllowedUrl, parseAllowedDomains } from '../src/policy.js';
 
 test('allows http and https', () => {
-  assert.equal(assertAllowedUrl('https://www.amazon.es/s?k=a').hostname, 'www.amazon.es');
+  assert.equal(assertAllowedUrl('https://www.example.com/s?k=a').hostname, 'www.example.com');
   assert.equal(assertAllowedUrl('http://example.com').protocol, 'http:');
 });
 
@@ -18,10 +18,18 @@ test('rejects invalid URLs', () => {
 });
 
 test('allowlist matches domain and subdomains only', () => {
-  const allowed = parseAllowedDomains('amazon.es, .amazon.com');
-  assert.deepEqual(allowed, ['amazon.es', 'amazon.com']);
-  assertAllowedUrl('https://www.amazon.es/', allowed);
-  assertAllowedUrl('https://amazon.com/', allowed);
-  assert.throws(() => assertAllowedUrl('https://evilamazon.es/', allowed), /Blocked host/);
-  assert.throws(() => assertAllowedUrl('https://amazon.es.evil.com/', allowed), /Blocked host/);
+  const allowed = parseAllowedDomains('example.com, .example.org');
+  assert.deepEqual(allowed, ['example.com', 'example.org']);
+  assertAllowedUrl('https://www.example.com/', allowed);
+  assertAllowedUrl('https://example.org/', allowed);
+  assert.throws(() => assertAllowedUrl('https://evilexample.com/', allowed), /Blocked host/);
+  assert.throws(() => assertAllowedUrl('https://example.com.evil.net/', allowed), /Blocked host/);
+});
+
+test('session refuses to run against the placeholder site', async () => {
+  const { BrowserSession } = await import('../src/session.js');
+  const session = new BrowserSession({ env: {} });
+  assert.throws(() => session.requireHome(), /No site configured/);
+  const configured = new BrowserSession({ env: { NAVEGATOR_HOME: 'https://shop.example' } });
+  assert.equal(configured.requireHome(), 'https://shop.example');
 });

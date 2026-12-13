@@ -71,7 +71,7 @@ tool(
     },
   },
   async ({ url, wait_ms, preview_chars }) => {
-    const page = await session.goto(url ?? session.homeUrl, { wait: wait_ms ?? 300 });
+    const page = await session.goto(url ?? session.requireHome(), { wait: wait_ms ?? 300 });
     const title = await page.title();
     const blocked = await session.detectBlock(page);
     const limit = preview_chars ?? 2000;
@@ -86,7 +86,7 @@ tool(
   {
     title: 'Search on the site',
     description:
-      'Search the configured site (amazon.es by default). Returns asin, title, price, rating, reviews, link, sponsored.',
+      'Search the site configured in NAVEGATOR_HOME. Returns asin, title, price, rating, reviews, link, sponsored.',
     inputSchema: {
       query: z.string().min(1).describe('Search term.'),
       max: z.number().int().min(1).max(50).optional().describe('Max results to return (default 10).'),

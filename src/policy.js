@@ -1,6 +1,6 @@
 /**
  * URL policy: only http(s) is ever allowed, and an optional domain allowlist
- * (NAVEGATOR_ALLOWED_DOMAINS="amazon.es,amazon.com") can narrow it further.
+ * (NAVEGATOR_ALLOWED_DOMAINS="example.com,example.org") can narrow it further.
  */
 
 export function parseAllowedDomains(value) {

@@ -15,7 +15,9 @@
 > ninguna responsabilidad sobre su uso ni sus consecuencias. Úsalo bajo tu propio riesgo._
 
 MCP server that drives a **real Chromium/Chrome session** (via Playwright) with a **persistent profile**, so an MCP
-client can browse a site (amazon.es by default) the way a person would: search, open products, read pages.
+client can browse **a site you configure** the way a person would: search, open products, read pages. No site is
+hard-coded: set `NAVEGATOR_HOME` (until you do, tools fail with a clear "No site configured" message). The bundled
+adapter in `src/sites/` targets an Amazon-style storefront; adapt it to your own test site.
 
 ## Requirements
 
@@ -48,7 +50,7 @@ claude mcp add navegator -- node /absolute/path/to/mcp-navegator/index.js
     "navegator": {
       "command": "node",
       "args": ["/absolute/path/to/mcp-navegator/index.js"],
-      "env": { "NAVEGATOR_HOME": "https://www.amazon.es" }
+      "env": { "NAVEGATOR_HOME": "https://PLACEHOLDER-SITE.example" }
     }
   }
 }
@@ -60,11 +62,11 @@ Other MCP clients (Cursor, Windsurf, …) use the same `mcpServers` shape.
 
 | Variable                    | Default                    | Purpose                                                                            |
 | --------------------------- | -------------------------- | ---------------------------------------------------------------------------------- |
-| `NAVEGATOR_HOME`            | `https://www.amazon.es`    | Default site and search host                                                       |
+| `NAVEGATOR_HOME`            | _(none, required)_         | Site to browse and search, e.g. `https://PLACEHOLDER-SITE.example`                 |
 | `NAVEGATOR_HEADLESS`        | `false`                    | Run the browser without a visible window                                           |
 | `NAVEGATOR_PROFILE`         | `~/.mcp-navegator/profile` | Persistent profile dir. Use a different one per running instance (Chrome locks it) |
 | `NAVEGATOR_CHROME`          | auto-detected              | Path to a Chrome/Chromium executable                                               |
-| `NAVEGATOR_ALLOWED_DOMAINS` | _(any http/https)_         | Comma-separated allowlist, e.g. `amazon.es,amazon.com` (subdomains included)       |
+| `NAVEGATOR_ALLOWED_DOMAINS` | _(any http/https)_         | Comma-separated allowlist, e.g. `example.com,example.org` (subdomains included)    |
 
 Only `http`/`https` URLs are ever opened; `file:`, `chrome:`, `javascript:` and similar are blocked.
 

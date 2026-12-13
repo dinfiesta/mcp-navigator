@@ -4,6 +4,9 @@
  * Selectors are centralized because Amazon changes its markup often.
  */
 
+/** Replace via NAVEGATOR_HOME. No real site is hard-coded as a default. */
+export const PLACEHOLDER_HOME = 'https://PLACEHOLDER-SITE.example';
+
 export const SELECTORS = {
   result: '[data-component-type="s-search-result"]',
   consent: [
@@ -91,7 +94,7 @@ function extractProduct() {
 
 export const amazon = {
   name: 'amazon',
-  defaultHome: 'https://www.amazon.es',
+  defaultHome: PLACEHOLDER_HOME,
   resultSelector: SELECTORS.result,
   consentSelectors: SELECTORS.consent,
   blockedSelectors: SELECTORS.blocked,

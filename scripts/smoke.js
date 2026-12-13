@@ -1,5 +1,5 @@
 /**
- * Smoke test: launches the browser session, opens amazon.es,
+ * Smoke test: launches the browser session, opens the site in NAVEGATOR_HOME,
  * runs a search and prints the results. Run with: npm run test:live (hits the real site; for learning only)
  */
 import { BrowserSession } from '../src/session.js';
@@ -7,7 +7,7 @@ import { BrowserSession } from '../src/session.js';
 const session = new BrowserSession({ headless: process.env.SMOKE_HEADLESS === 'true' });
 
 try {
-  const page = await session.goto('https://www.amazon.es');
+  const page = await session.goto(session.requireHome());
   console.log('title:', await page.title());
   console.log('url  :', page.url());
 
